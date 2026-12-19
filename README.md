@@ -4,6 +4,10 @@ App Dock puts compatible mod apps behind one **Apps** tile on the in-game phone.
 
 The folder discovers ordinary VISE phone registrations each time it opens. Mods that clone a stock tile, such as Larp Bot in its default setup, remain on the home screen. Icons are used for PandaMart, Pandakea, and Personal Vessel when their mods have installed the corresponding images. Other apps use letter tiles.
 
+## Drag-and-drop install
+
+Download the Windows ZIP from [App Dock v0.1.0](https://github.com/alladeen321123/app-dock/releases/tag/v0.1.0) and follow the included INSTALL.txt. It contains a prebuilt core for VISE 0.9.0.
+
 ## Build and install
 
 Tested in single-player with VODKA and VISE 0.9.0 on title build 1.0.2.1. Requires the matching VISE Luau plugin and the standard VISE script libraries.
