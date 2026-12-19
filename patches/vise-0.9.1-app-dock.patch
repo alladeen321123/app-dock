@@ -1,0 +1,53 @@
+diff --git a/core/src/game_ui.cpp b/core/src/game_ui.cpp
+index a3400da..d425c7d 100644
+--- a/core/src/game_ui.cpp
++++ b/core/src/game_ui.cpp
+@@ -7191,6 +7191,17 @@ void phone_build_page_plan(
+         return spec;
+     };
+ 
++    // A registered user-facing hub owns the normal custom app slots.
++    // Keep native clones visible, since open_app cannot dispatch those.
++    const auto hub = std::find_if(eligible.begin(), eligible.begin() + eligible_count,
++        [](const auto& app) { return app.name_hash == joaat("vodka_apps_hub") && !app.clone_of; });
++    if (hub != eligible.begin() + eligible_count) {
++        const auto hub_id = hub->id;
++        const auto end = std::remove_if(eligible.begin(), eligible.begin() + eligible_count,
++            [hub_id](const auto& app) { return app.id != hub_id && !app.clone_of; });
++        eligible_count = static_cast<std::size_t>(end - eligible.begin());
++    }
++
+     if (eligible_count <= free_slots) {
+         const std::size_t shown = std::min<std::size_t>(eligible_count, free_slots);
+         plan.paged = false;
+@@ -9553,8 +9564,29 @@ vise_status_t VISE_CALL api_phone_home_apps(void* ctx, vise_gameui_phone_home_v1
+     *out = {};
+     PhoneHomeRead read{*static_cast<GameUiRuntime*>(ctx), *out};
+     const auto status = phone_read_home(read);
+-    if (status != VISE_OK)
++    if (status != VISE_OK) {
+         *out = {};
++        return status;
++    }
++    auto& runtime = read.runtime;
++    std::lock_guard<std::mutex> guard(runtime.phone_mutex);
++    const bool hub_visible = std::any_of(runtime.phone_apps.begin(), runtime.phone_apps.end(),
++        [](const auto& app) { return app.active && app.added && app.name_hash == joaat("vodka_apps_hub"); });
++    if (hub_visible) {
++        for (const auto& app : runtime.phone_apps) {
++            if (!app.active || app.added || app.clone_of || out->count >= VISE_GAMEUI_PHONE_HOME_MAX)
++                continue;
++            auto& row = out->apps[out->count++];
++            row.id = app.id;
++            row.tile_id = app.id;
++            row.slot = VISE_GAMEUI_PHONE_HOME_MAX;
++            row.label_hash = app.label_hash;
++            row.custom = 1u;
++            row.locked = app.locked;
++            if (const char* label = phone_display_name(app.label_hash))
++                std::snprintf(row.display_name, sizeof(row.display_name), "%s", label);
++        }
++    }
+     return status;
+ }
+ 
